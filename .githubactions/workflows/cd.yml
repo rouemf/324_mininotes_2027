@@ -1,0 +1,51 @@
+name: CD
+
+on:
+    push:
+        branches:   
+            - main
+
+env:
+    REGISTRY: acr324.azurecr.io
+    IMAGE_BACKEND: acr324.azurecr.io/mini-note-nro
+            
+jobs:
+    push-image-backend-job:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: ./backend
+        steps:
+            - name: Récupérer le code source
+              uses: actions/checkout@v7
+            - name: Login to Azure Container Registry
+              uses: azure/docker-login@v1
+              with:
+                  login-server: ${{ env.REGISTRY }}
+                  username: ${{ secrets.ACR_USERNAME }}
+                  password: ${{ secrets.ACR_PASSWORD }}
+            - name: Build and push Docker image
+              run: |
+                TAG=${GITHUB_SHA::7}
+                docker build -t ${{ env.IMAGE_BACKEND }} .
+                docker push ${{ env.IMAGE_BACKEND }}
+
+    push-image-frontend-job:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: ./frontend
+        steps:
+            - name: Récupérer le code source
+              uses: actions/checkout@v7
+            - name: Login to Azure Container Registry
+              uses: azure/docker-login@v1
+              with:
+                  login-server: ${{ env.REGISTRY }}
+                  username: ${{ secrets.ACR_USERNAME }}
+                  password: ${{ secrets.ACR_PASSWORD }}
+            - name: Build and push Docker image
+              run: |
+                TAG=${GITHUB_SHA::7}
+                docker build -t ${{ env.IMAGE_FRONTEND }} .
+                docker push ${{ env.IMAGE_FRONTEND }}
